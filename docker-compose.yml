@@ -1,0 +1,71 @@
+# The local WordPress of ./project.sh: http://localhost:8080, user admin,
+# password admin. Each plugin and theme folder is mounted on its own, so
+# WordPress runs the files as they are edited; a mount of all of plugins/ or
+# themes/ would get the plugins and themes that WordPress copies at its first
+# start. A new plugin or theme adds its line to x-wordpress-volumes.
+
+name: wordpress-monorepo
+
+x-wordpress-volumes: &wordpress-volumes
+    - wordpress:/var/www/html
+    - ./plugins/hello-monorepo:/var/www/html/wp-content/plugins/hello-monorepo
+    - ./themes/hello-monorepo:/var/www/html/wp-content/themes/hello-monorepo
+
+x-wordpress-environment: &wordpress-environment
+    WORDPRESS_DB_HOST: db
+    WORDPRESS_DB_NAME: wordpress
+    WORDPRESS_DB_USER: wordpress
+    WORDPRESS_DB_PASSWORD: wordpress
+
+services:
+    db:
+        image: mariadb:11.8.10
+        environment:
+            MARIADB_DATABASE: wordpress
+            MARIADB_USER: wordpress
+            MARIADB_PASSWORD: wordpress
+            MARIADB_RANDOM_ROOT_PASSWORD: "1"
+        volumes:
+            - db:/var/lib/mysql
+        healthcheck:
+            test: ["CMD", "healthcheck.sh", "--connect", "--innodb_initialized"]
+            interval: 2s
+            retries: 30
+
+    wordpress:
+        image: wordpress:7.2.0-php8.4-apache
+        depends_on:
+            db:
+                condition: service_healthy
+        ports:
+            - "${WORDPRESS_PORT:-8080}:80"
+        environment:
+            <<: *wordpress-environment
+            WORDPRESS_DEBUG: "1"
+        volumes: *wordpress-volumes
+
+    # ./project.sh wp <command>: wp-cli on the same files and database
+    wpcli:
+        image: wordpress:cli-3.0.1-php8.4
+        profiles: [tools]
+        # www-data of the wordpress image, which owns its files
+        user: "33:33"
+        depends_on:
+            - wordpress
+        environment: *wordpress-environment
+        volumes: *wordpress-volumes
+
+    # ./project.sh lint and pack: PHP, phpcs with the WordPress coding
+    # standards, ShellCheck and Python, as the CI has them
+    tools:
+        image: aljazmc/actions-debian:13.8-20261217
+        profiles: [tools]
+        user: "${HOST_UID:-1000}:${HOST_GID:-1000}"
+        working_dir: /w
+        entrypoint: []
+        volumes:
+            - .:/w
+
+volumes:
+    db:
+    wordpress:

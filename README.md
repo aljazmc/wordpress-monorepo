@@ -12,6 +12,7 @@ WordPress plugins and themes, one folder each, packed into the zips that WordPre
 | --- | --- |
 | [plugins/hello-monorepo](plugins/hello-monorepo) | A plugin with the `[hello]` shortcode, the template for new plugins. |
 | [themes/hello-monorepo](themes/hello-monorepo) | A minimal block theme, the template for new themes. |
+| `docker-compose.yml`, `project.sh` | The local WordPress on <http://localhost:8080>, with the plugins and themes in it as they are edited, and the tools. |
 | `pack.sh` | Packs every plugin and theme into `build/plugins/<slug>-<version>.zip` and `build/themes/<slug>-<version>.zip`. |
 | `phpcs.xml.dist` | The WordPress coding standards, for every plugin and theme. |
 | `.github/act/ci.yml` | The local CI. |
@@ -23,17 +24,22 @@ A plugin's main file is `plugins/<slug>/<slug>.php`, a theme's header is `themes
 1. Copy `plugins/hello-monorepo` to `plugins/<slug>` and rename `hello-monorepo.php` to `<slug>.php`, or copy `themes/hello-monorepo` to `themes/<slug>`. Pick a slug that no plugin or theme of WordPress.org has, or WordPress may offer its updates for yours.
 2. Change the header: the name, the description, `Version:` and `Text Domain: <slug>`.
 3. Add the text domain and the prefix of its functions to `phpcs.xml.dist`.
+4. Add its folder to `x-wordpress-volumes` in `docker-compose.yml`, then run `./project.sh start` again and activate it.
 
-## Running things
+## Local WordPress
 
-PHP, phpcs with the WordPress coding standards and Python run in Docker, nothing is installed on the host:
+Docker is all it needs: WordPress, MariaDB, wp-cli and the tools run in containers, and the tools are those of the CI, `aljazmc/actions-debian`.
 
 ```sh
-A="docker run --rm -u $(id -u):$(id -g) -v $PWD:/w -w /w --entrypoint bash aljazmc/actions-debian:13.8-20261217 -c"
-$A phpcs        # lint the PHP
-$A phpcbf       # fix what phpcs can fix
-$A ./pack.sh    # pack the zips into build/
+./project.sh start                  # WordPress on http://localhost:8080, admin: /wp-admin (admin, admin)
+./project.sh wp plugin list         # any wp-cli command
+./project.sh lint                   # php -l, phpcs and ShellCheck, as the CI does
+./project.sh pack                   # the zips, into build/
+./project.sh stop                   # stop it, keeping the site
+./project.sh clean                  # remove it, database included
 ```
+
+The first `start` installs WordPress and activates the plugins and the first theme; later ones keep the site as it is. Each plugin and theme folder is mounted into WordPress on its own, so a change shows on the next reload. `WORDPRESS_PORT=8081 ./project.sh start` uses another port. To fix what phpcs can fix: `docker compose run --rm tools phpcbf`.
 
 ## CI
 
