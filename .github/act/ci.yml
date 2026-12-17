@@ -1,0 +1,41 @@
+name: CI wordpress-monorepo
+
+on: workflow_dispatch
+
+permissions:
+    contents: read
+
+jobs:
+    lint:
+        if: github.actor == 'nektos/act'
+        runs-on: actions
+        timeout-minutes: 10
+        steps:
+            - uses: actions/checkout@v7
+            - name: Check the PHP syntax
+              run: find plugins themes -name '*.php' -print0 | xargs -0 -r -n1 php -l
+            - name: Check the JSON
+              run: find plugins themes -name '*.json' -print0 | xargs -0 -r -n1 python3 -m json.tool > /dev/null
+            - run: phpcs
+            - run: shellcheck pack.sh
+
+    build:
+        needs: lint
+        if: github.actor == 'nektos/act'
+        runs-on: actions
+        timeout-minutes: 10
+        steps:
+            - uses: actions/checkout@v7
+            - name: Take over /ci
+              run: |
+                  sudo chown "$(id -u):$(id -g)" /ci
+                  rm -rf /ci/build
+                  mkdir -p /ci/build
+
+            - name: Pack the plugins and themes
+              run: |
+                  ./pack.sh
+                  for zip in build/*/*.zip; do
+                      unzip -l "$zip"
+                  done
+                  cp -rv build/* /ci/build/

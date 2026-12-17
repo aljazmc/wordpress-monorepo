@@ -1,0 +1,25 @@
+<?xml version="1.0"?>
+<ruleset name="wordpress-monorepo">
+    <description>The WordPress coding standards, for every plugin and theme.</description>
+    <file>plugins</file>
+    <file>themes</file>
+    <arg name="extensions" value="php"/>
+    <arg value="sp"/>
+    <config name="minimum_wp_version" value="6.8"/>
+    <rule ref="WordPress"/>
+    <!-- a new plugin or theme adds its text domain and prefix here -->
+    <rule ref="WordPress.WP.I18n">
+        <properties>
+            <property name="text_domain" type="array">
+                <element value="hello-monorepo"/>
+            </property>
+        </properties>
+    </rule>
+    <rule ref="WordPress.NamingConventions.PrefixAllGlobals">
+        <properties>
+            <property name="prefixes" type="array">
+                <element value="hello_monorepo"/>
+            </property>
+        </properties>
+    </rule>
+</ruleset>
