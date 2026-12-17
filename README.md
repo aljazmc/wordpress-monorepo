@@ -1,5 +1,11 @@
 # wordpress-monorepo
 
+[![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
+[![WordPress: 6.8+](https://img.shields.io/badge/WordPress-6.8%2B-21759b?logo=wordpress&logoColor=white)](https://wordpress.org/)
+[![PHP: 8.2+](https://img.shields.io/badge/PHP-8.2%2B-777bb4?logo=php&logoColor=white)](https://www.php.net/)
+[![phpcs: WordPress Coding Standards](https://img.shields.io/badge/phpcs-WordPress%20Coding%20Standards-21759b)](https://github.com/WordPress/WordPress-Coding-Standards)
+[![CI: local, act](https://img.shields.io/badge/CI-local%2C%20act-6b4fbb?logo=githubactions&logoColor=white)](#ci)
+
 WordPress plugins and themes, one folder each, packed into the zips that WordPress installs.
 
 | Path | What it is |
