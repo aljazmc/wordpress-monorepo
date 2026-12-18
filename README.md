@@ -15,7 +15,7 @@ A monorepo of WordPress plugins and themes. Each has its own folder and is packe
 | [plugins/hello-monorepo](plugins/hello-monorepo) | A plugin providing the `[hello]` shortcode; the template for new plugins. |
 | [themes/hello-monorepo](themes/hello-monorepo) | A minimal block theme; the template for new themes. |
 | `docker-compose.yml`, `project.sh` | A local WordPress site on <http://localhost:8080> with the plugins and themes mounted as they are edited, and the development tools. |
-| `pack.sh` | Packs every plugin and theme into `build/plugins/<slug>-<version>.zip` and `build/themes/<slug>-<version>.zip`. |
+| `pack.sh` | Packs every plugin and theme into `build/plugins/<slug>-plugin.<version>.zip` and `build/themes/<slug>-theme.<version>.zip`, named like WordPress.org's downloads, `<slug>.<version>.zip`, with the kind added, as a plugin and a theme may share a slug. The version must be a semantic version, such as `1.2.3`. |
 | `phpcs.xml.dist` | The WordPress Coding Standards configuration for every plugin and theme. |
 | `.github/act/ci.yml` | The local continuous integration workflow. |
 | `.github/packages.sh` | The packages, their versions and release tags, shared by the local CI and the release workflow. |

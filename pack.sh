@@ -1,9 +1,12 @@
 #!/bin/bash
 
-## Packs every plugin and theme into build/plugins/<slug>-<version>.zip and
-## build/themes/<slug>-<version>.zip, as WordPress installs them: a zip with
-## the folder of the plugin or theme in it. The version is the "Version:" of
-## the header, in plugins/<slug>/<slug>.php or themes/<slug>/style.css.
+## Packs every plugin and theme into build/plugins/<slug>-plugin.<version>.zip
+## and build/themes/<slug>-theme.<version>.zip, named like the downloads of
+## WordPress.org, <slug>.<version>.zip, and the packages of
+## .github/packages.sh, as a plugin and a theme may share a slug. Each is a zip
+## with the folder of the plugin or theme in it, as WordPress installs it. The
+## version is the "Version:" of the header, in plugins/<slug>/<slug>.php or
+## themes/<slug>/style.css, and has to be a semantic version, like 1.2.3.
 
 set -euo pipefail
 
@@ -24,7 +27,13 @@ for dir in plugins/*/ themes/*/; do
         echo "ERROR: no Version: in $header" >&2
         exit 1
     fi
+    # https://semver.org: major.minor.patch, with an optional pre-release and build
+    if ! [[ "$version" =~ ^(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)(-[0-9A-Za-z.-]+)?(\+[0-9A-Za-z.-]+)?$ ]]; then
+        echo "ERROR: Version: $version in $header is not a semantic version, like 1.2.3" >&2
+        exit 1
+    fi
+    zip="build/$type/$slug-${type%s}.$version.zip"
     mkdir -p "build/$type"
-    (cd "$type" && python3 -m zipfile -c "../build/$type/$slug-$version.zip" "$slug")
-    echo "build/$type/$slug-$version.zip"
+    (cd "$type" && python3 -m zipfile -c "../$zip" "$slug")
+    echo "$zip"
 done

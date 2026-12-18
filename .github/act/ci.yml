@@ -38,6 +38,6 @@ jobs:
                   # a zip for every plugin and theme of .github/packages.sh
                   for package in $(.github/packages.sh list); do
                       path=$(.github/packages.sh path "$package")
-                      unzip -l "build/$path-$(.github/packages.sh version "$package").zip"
+                      unzip -l "build/${path%%/*}/$package.$(.github/packages.sh version "$package").zip"
                   done
                   cp -rv build/* /ci/build/

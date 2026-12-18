@@ -101,7 +101,7 @@ jobs:
 #                   {
 #                       echo "KIND=${path%%/*}"
 #                       echo "SLUG=${path#*/}"
-#                       echo "ZIP=build/$path-$VERSION.zip"
+#                       echo "ZIP=build/${path%%/*}/$PACKAGE.$VERSION.zip"
 #                   } >> "$GITHUB_ENV"
 #
 #             - uses: wordpress/plugin-check-action@v1
