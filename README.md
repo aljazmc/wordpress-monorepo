@@ -36,8 +36,10 @@ Docker is all it needs: WordPress, MariaDB, wp-cli and the tools run in containe
 ./project.sh lint                   # php -l, phpcs and ShellCheck, as the CI does
 ./project.sh pack                   # the zips, into build/
 ./project.sh stop                   # stop it, keeping the site
-./project.sh clean                  # remove it, database included
+./project.sh clean [-n]             # remove it, database included, and build/ (-n only lists it)
 ```
+
+`clean` removes only what git ignores and does not track, so never a committed file or a secret, works from whichever directory it is run, and prints nothing unless something fails.
 
 The first `start` installs WordPress and activates the plugins and the first theme; later ones keep the site as it is. Each plugin and theme folder is mounted into WordPress on its own, so a change shows on the next reload. `WORDPRESS_PORT=8081 ./project.sh start` uses another port. To fix what phpcs can fix: `docker compose run --rm tools phpcbf`.
 
