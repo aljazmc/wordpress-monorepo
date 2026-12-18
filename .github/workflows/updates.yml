@@ -23,7 +23,7 @@ jobs:
         steps:
             - uses: actions/checkout@v7
             # ShellCheck comes with the runner
-            - run: shellcheck pack.sh project.sh
+            - run: shellcheck pack.sh project.sh .github/packages.sh
 #
 #     wordpress:
 #         needs: lint

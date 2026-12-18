@@ -17,7 +17,7 @@ jobs:
             - name: Check the JSON
               run: find plugins themes -name '*.json' -print0 | xargs -0 -r -n1 python3 -m json.tool > /dev/null
             - run: phpcs
-            - run: shellcheck pack.sh project.sh
+            - run: shellcheck pack.sh project.sh .github/packages.sh
 
     build:
         needs: lint
@@ -35,7 +35,9 @@ jobs:
             - name: Pack the plugins and themes
               run: |
                   ./pack.sh
-                  for zip in build/*/*.zip; do
-                      unzip -l "$zip"
+                  # a zip for every plugin and theme of .github/packages.sh
+                  for package in $(.github/packages.sh list); do
+                      path=$(.github/packages.sh path "$package")
+                      unzip -l "build/$path-$(.github/packages.sh version "$package").zip"
                   done
                   cp -rv build/* /ci/build/

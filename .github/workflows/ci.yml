@@ -36,7 +36,7 @@ jobs:
             - name: Check the JSON
               run: find plugins themes -name '*.json' -print0 | xargs -0 -r -n1 python3 -m json.tool > /dev/null
 #             - run: phpcs
-            - run: shellcheck pack.sh project.sh
+            - run: shellcheck pack.sh project.sh .github/packages.sh
 #             - name: Pack the plugins and themes, and test the zips
 #               run: |
 #                   ./pack.sh

@@ -1,7 +1,11 @@
 # Only the job lint, ShellCheck, runs for now: remove the "# " at the start of the other lines to enable the rest.
 #
-# # On GitHub, by hand (Actions → Publish → Run workflow): publishes one plugin or theme to
-# # WordPress.org.
+# # Releases the plugins and themes of .github/packages.sh on each push to main: every one whose
+# # version has no tag <slug>-plugin-v<version> or <slug>-theme-v<version> yet is checked and
+# # packed, released on GitHub with that tag and the commits since its last release as notes,
+# # and published to WordPress.org. Raising the "Version:" of its header is what releases it;
+# # one changed with the same version only gets a warning. A failed job can be rerun: it keeps
+# # the release of its first run.
 # #
 # # A plugin goes to its Subversion repository, with 10up/action-wordpress-plugin-deploy: trunk,
 # # and a tag of its version. Once, before the first run:
@@ -14,79 +18,98 @@
 # #      SVN_USERNAME and SVN_PASSWORD (Settings → Secrets and variables → Actions).
 # #   4. Optional: banners, icons and screenshots in .wordpress-org/<slug>/.
 # #
-# # A theme has no Subversion and no API on WordPress.org: every version is uploaded by hand at
-# # https://wordpress.org/themes/upload/. The workflow packs and checks the zip, and leaves it
-# # as an artifact of the run, with a link to the upload in its summary.
-name: Publish
+# # A theme has no Subversion and no API on WordPress.org: every version is uploaded manually at
+# # https://wordpress.org/themes/upload/, from the zip of its GitHub release, as the summary of the
+# # run says.
+#
+name: Release
 
 on:
+    push:
+        branches: [main]
     workflow_dispatch:
-        inputs:
-            kind:
-                description: A plugin or a theme
-                required: true
-                type: choice
-                options: [plugin, theme]
-            slug:
-                description: Its folder in plugins/ or themes/
-                required: true
-                default: hello-monorepo
 
 permissions:
     contents: read
 
-# one publication at a time
-concurrency: publish
+# one release run at a time, never cancelled halfway
+concurrency:
+    group: release
+    cancel-in-progress: false
 
 jobs:
-    # the shell scripts, as the local CI lints them, before anything is published
+    # the shell scripts, as the local CI lints them, before anything is released
     lint:
         runs-on: ubuntu-latest
         timeout-minutes: 10
-        permissions:
-            contents: read
         steps:
             - uses: actions/checkout@v7
             # ShellCheck comes with the runner
-            - run: shellcheck pack.sh project.sh
-#
-#     plugin:
+            - run: shellcheck pack.sh project.sh .github/packages.sh
+
+#     # the packages to release: those whose version has no tag <package>-v<version> yet
+#     plan:
 #         needs: lint
-#         if: inputs.kind == 'plugin'
+#         runs-on: ubuntu-latest
+#         timeout-minutes: 5
+#         outputs:
+#             packages: ${{ steps.plan.outputs.packages }}
+#         steps:
+#             - uses: actions/checkout@v7
+#               with:
+#                   # the tags too, which tell what is released
+#                   fetch-depth: 0
+#             - id: plan
+#               run: |
+#                   packages=$(.github/packages.sh unreleased)
+#                   echo "To release: $packages"
+#                   echo "packages=$packages" >> "$GITHUB_OUTPUT"
+#                   for package in $(.github/packages.sh stale); do
+#                       echo "::warning::$package changed since $(.github/packages.sh tag "$package") with the same version: raise its version to release it"
+#                   done
+#
+#     # one job a package: tests and packs it, releases it on GitHub with its tag, and publishes it to WordPress.org
+#     release:
+#         needs: plan
+#         if: needs.plan.outputs.packages != '[]'
 #         runs-on: ubuntu-latest
 #         timeout-minutes: 30
+#         permissions:
+#             contents: write  # to create the tag and the release
+#         strategy:
+#             fail-fast: false
+#             matrix:
+#                 package: ${{ fromJSON(needs.plan.outputs.packages) }}
 #         env:
-#             SLUG: ${{ inputs.slug }}
+#             PACKAGE: ${{ matrix.package }}
 #         steps:
 #             - uses: actions/checkout@v7
-#             - name: Read the version of the plugin
-#               id: version
-#               run: |
-#                   version=$(sed -n 's/^[ *]*Version: *//p' "plugins/$SLUG/$SLUG.php" | head -n1)
-#                   test -n "$version"
-#                   echo "version=$version" >> "$GITHUB_OUTPUT"
-#             - uses: wordpress/plugin-check-action@v1
 #               with:
-#                   build-dir: plugins/${{ inputs.slug }}
-#                   slug: ${{ inputs.slug }}
-#             - uses: 10up/action-wordpress-plugin-deploy@2.3.0
-#               env:
-#                   SVN_USERNAME: ${{ secrets.SVN_USERNAME }}
-#                   SVN_PASSWORD: ${{ secrets.SVN_PASSWORD }}
-#                   SLUG: ${{ inputs.slug }}
-#                   VERSION: ${{ steps.version.outputs.version }}
-#                   BUILD_DIR: plugins/${{ inputs.slug }}
-#                   ASSETS_DIR: .wordpress-org/${{ inputs.slug }}
+#                   # the tags too, for the notes since the last release
+#                   fetch-depth: 0
 #
-#     theme:
-#         needs: lint
-#         if: inputs.kind == 'theme'
-#         runs-on: ubuntu-latest
-#         timeout-minutes: 10
-#         env:
-#             SLUG: ${{ inputs.slug }}
-#         steps:
-#             - uses: actions/checkout@v7
+#             - name: Read the version and the tag
+#               run: |
+#                   {
+#                       echo "VERSION=$(.github/packages.sh version "$PACKAGE")"
+#                       echo "TAG=$(.github/packages.sh tag "$PACKAGE")"
+#                   } >> "$GITHUB_ENV"
+#
+#             - name: Read the kind and the slug
+#               run: |
+#                   path=$(.github/packages.sh path "$PACKAGE")
+#                   {
+#                       echo "KIND=${path%%/*}"
+#                       echo "SLUG=${path#*/}"
+#                       echo "ZIP=build/$path-$VERSION.zip"
+#                   } >> "$GITHUB_ENV"
+#
+#             - uses: wordpress/plugin-check-action@v1
+#               if: env.KIND == 'plugins'
+#               with:
+#                   build-dir: plugins/${{ env.SLUG }}
+#                   slug: ${{ env.SLUG }}
+#
 #             # PHP comes from setup-php, PHP_CodeSniffer and the WordPress coding standards with
 #             # Composer, at the versions of aljazmc/actions-debian, the image of the local CI
 #             - uses: shivammathur/setup-php@v2
@@ -98,19 +121,33 @@ jobs:
 #                   composer global config --no-interaction allow-plugins.dealerdirect/phpcodesniffer-composer-installer true
 #                   composer global require --no-interaction "squizlabs/php_codesniffer:3.13.6" "wp-coding-standards/wpcs:3.4.1"
 #                   composer global config bin-dir --absolute --quiet >> "$GITHUB_PATH"
-#             - name: Lint and pack the theme
+#
+#             - name: Lint and pack
 #               run: |
-#                   test -f "themes/$SLUG/style.css"
-#                   find "themes/$SLUG" -name '*.php' -print0 | xargs -0 -r -n1 php -l
-#                   phpcs "themes/$SLUG"
+#                   find "$KIND/$SLUG" -name '*.php' -print0 | xargs -0 -r -n1 php -l
+#                   phpcs "$KIND/$SLUG"
 #                   ./pack.sh
-#                   zip=$(ls build/themes/"$SLUG"-*.zip)
-#                   unzip -tq "$zip"
-#                   echo "ZIP=$zip" >> "$GITHUB_ENV"
-#             - uses: actions/upload-artifact@v7
-#               with:
-#                   path: ${{ env.ZIP }}
-#                   # the zip of the theme as it is, as the artifact, under its own name
-#                   archive: false
-#             - name: Say where it goes
-#               run: echo "Download the artifact and upload ${ZIP##*/} at https://wordpress.org/themes/upload/" >> "$GITHUB_STEP_SUMMARY"
+#                   unzip -tq "$ZIP"
+#
+#             # a rerun of a failed job keeps the release of its first run
+#             - name: Release on GitHub, with its tag
+#               env:
+#                   GH_TOKEN: ${{ github.token }}
+#               run: |
+#                   if ! gh release view "$TAG" > /dev/null 2>&1; then
+#                       .github/packages.sh notes "$PACKAGE" > "$RUNNER_TEMP/notes.md"
+#                       gh release create "$TAG" "$ZIP" \
+#                           --target "$GITHUB_SHA" --title "$PACKAGE $VERSION" --notes-file "$RUNNER_TEMP/notes.md"
+#                   fi
+#
+#             - uses: 10up/action-wordpress-plugin-deploy@2.3.0
+#               if: env.KIND == 'plugins'
+#               env:
+#                   SVN_USERNAME: ${{ secrets.SVN_USERNAME }}
+#                   SVN_PASSWORD: ${{ secrets.SVN_PASSWORD }}
+#                   BUILD_DIR: plugins/${{ env.SLUG }}
+#                   ASSETS_DIR: .wordpress-org/${{ env.SLUG }}
+#
+#             - name: Say where the theme goes
+#               if: env.KIND == 'themes'
+#               run: echo "Upload ${ZIP##*/} of the release $TAG at https://wordpress.org/themes/upload/" >> "$GITHUB_STEP_SUMMARY"

@@ -18,6 +18,8 @@ A monorepo of WordPress plugins and themes. Each has its own folder and is packe
 | `pack.sh` | Packs every plugin and theme into `build/plugins/<slug>-<version>.zip` and `build/themes/<slug>-<version>.zip`. |
 | `phpcs.xml.dist` | The WordPress Coding Standards configuration for every plugin and theme. |
 | `.github/act/ci.yml` | The local continuous integration workflow. |
+| `.github/packages.sh` | The packages, their versions and release tags, shared by the local CI and the release workflow. |
+| `.github/workflows/publish.yml` | The release workflow. Only its `lint` job (ShellCheck) is active until there is something to release. |
 
 A plugin's main file is `plugins/<slug>/<slug>.php`, and a theme's header is in `themes/<slug>/style.css`; `pack.sh` reads the version from their `Version:` field. To install a zip, upload it in the WordPress admin under *Plugins → Add New → Upload Plugin* or *Appearance → Themes → Add New → Upload Theme*.
 
@@ -55,15 +57,29 @@ gh act --trust-project-actrc
 
 act reads `.actrc`, which runs `.github/act/ci.yml` in `aljazmc/actions-debian`. Without `--trust-project-actrc`, act ignores the container options in `.actrc`, which mount the output volume. The workflow checks the PHP syntax and the JSON files, lints with phpcs and ShellCheck, packs every plugin and theme, and copies the zips to the `wordpress-monorepo-ci` Docker volume, under `build/`.
 
+## Releases
+
+Each plugin and theme is a package of its own: it is tested, versioned and released independently, while the tooling at the root is shared. `.github/packages.sh` defines the packages, `<slug>-plugin` for `plugins/<slug>/` and `<slug>-theme` for `themes/<slug>/`, versioned by the `Version:` of their header, for the local CI and the release workflow alike:
+
+```sh
+.github/packages.sh list                       # the packages
+.github/packages.sh tag hello-monorepo-plugin  # its release tag, hello-monorepo-plugin-v0.1.0
+.github/packages.sh unreleased                 # the packages whose version has no release yet
+```
+
+`.github/workflows/publish.yml` releases on every push to `main`: each package whose version has no tag `<package>-v<version>` yet is linted and packed, released on GitHub with that tag, its `.zip`, and the commits since its previous release as notes, and published to WordPress.org: a plugin, after Plugin Check, through its Subversion repository, and a theme manually through the upload form, since WordPress.org offers no API for themes; the summary of the run links to it. Raising a package's version is therefore what releases it; a package that changed without a new version only produces a warning. A failed job can be rerun, as it keeps the release of its first run.
+
+The workflow stays commented out until there is something to release, except for its `lint` job, which runs ShellCheck on every push to `main`. To enable it, remove the `# ` at the start of the remaining lines; the header of the file lists what has to be set up before the first run.
+
 ## GitHub workflows
 
 `.github/workflows/` contains the equivalent workflows for GitHub, running on `ubuntu-latest`. They stay commented out until the accounts on the target sites are ready, except for these checks:
 
 - the JSON check and ShellCheck in `ci.yml`, on every push and pull request;
-- the `lint` job in `publish.yml`, which runs ShellCheck when the workflow is started manually;
+- the `lint` job in `publish.yml`, which runs ShellCheck on every push to `main`;
 - the `lint` job in `updates.yml`, which runs ShellCheck every Monday.
 
-Once enabled, `ci.yml` lints, packs and runs Plugin Check on every push and pull request; `updates.yml` checks every Monday whether a newer WordPress version has been released; and `publish.yml`, started manually, publishes a plugin to WordPress.org through Subversion, or packs a theme for WordPress.org's upload form. The header of each file lists what has to be set up first.
+Once enabled, `ci.yml` lints, packs and runs Plugin Check on every push and pull request; `updates.yml` checks every Monday whether a newer WordPress version has been released; and `publish.yml` releases the plugins and themes, as described under [Releases](#releases). The header of each file lists what has to be set up first.
 
 ## License
 
