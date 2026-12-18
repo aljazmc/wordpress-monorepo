@@ -1,0 +1,43 @@
+# Commented out until the accounts are ready: remove the "# " at the start of every line to enable it.
+#
+# # On GitHub, every Monday: fails if a newer WordPress came out than the plugins and themes say
+# # they are tested with ("Tested up to:" in readme.txt of a plugin and style.css of a theme), or
+# # than the local WordPress of docker-compose.yml.
+# name: Updates
+#
+# on:
+#     schedule:
+#         - cron: "0 6 * * 1"
+#     workflow_dispatch:
+#
+# permissions:
+#     contents: read
+#
+# jobs:
+#     wordpress:
+#         runs-on: ubuntu-latest
+#         container:
+#             image: aljazmc/actions-debian:13.8-20261217
+#             options: --user root
+#         timeout-minutes: 10
+#         steps:
+#             - uses: actions/checkout@v7
+#             - name: Compare with the newest WordPress
+#               run: |
+#                   latest=$(curl --fail --silent --show-error https://api.wordpress.org/core/version-check/1.7/ \
+#                       | python3 -c 'import json, sys; print(json.load(sys.stdin)["offers"][0]["version"])')
+#                   echo "The newest WordPress is $latest"
+#                   status=0
+#                   for header in plugins/*/readme.txt themes/*/style.css; do
+#                       [ -f "$header" ] || continue
+#                       tested=$(sed -n 's/^[ *]*Tested up to: *//p' "$header" | head -n1)
+#                       case $latest in
+#                           "$tested" | "$tested".*) ;;
+#                           *) echo "::warning file=$header::Tested up to ${tested:-nothing}, WordPress is $latest"; status=1 ;;
+#                       esac
+#                   done
+#                   if ! grep -q "image: wordpress:$latest-" docker-compose.yml; then
+#                       echo "::warning file=docker-compose.yml::The local WordPress isn't $latest"
+#                       status=1
+#                   fi
+#                   exit "$status"

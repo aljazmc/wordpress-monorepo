@@ -1,0 +1,95 @@
+# Commented out until the accounts are ready: remove the "# " at the start of every line to enable it.
+#
+# # On GitHub, by hand (Actions → Publish → Run workflow): publishes one plugin or theme to
+# # WordPress.org.
+# #
+# # A plugin goes to its Subversion repository, with 10up/action-wordpress-plugin-deploy: trunk,
+# # and a tag of its version. Once, before the first run:
+# #   1. Submit the plugin at https://wordpress.org/plugins/developers/add/ and wait for its
+# #      approval, which gives it its Subversion repository, https://plugins.svn.wordpress.org/<slug>/.
+# #   2. Add plugins/<slug>/readme.txt, with "Stable tag:" and "Tested up to:", and remove
+# #      "Update URI: false" from the header of the plugin: it would keep its updates from users.
+# #   3. Set a Subversion password at https://profiles.wordpress.org/me/profile/edit/group/3/?screen=svn-password,
+# #      and save your WordPress.org user name and that password in the repository as the secrets
+# #      SVN_USERNAME and SVN_PASSWORD (Settings → Secrets and variables → Actions).
+# #   4. Optional: banners, icons and screenshots in .wordpress-org/<slug>/.
+# #
+# # A theme has no Subversion and no API on WordPress.org: every version is uploaded by hand at
+# # https://wordpress.org/themes/upload/. The workflow packs and checks the zip, and leaves it
+# # as an artifact of the run, with a link to the upload in its summary.
+# name: Publish
+#
+# on:
+#     workflow_dispatch:
+#         inputs:
+#             kind:
+#                 description: A plugin or a theme
+#                 required: true
+#                 type: choice
+#                 options: [plugin, theme]
+#             slug:
+#                 description: Its folder in plugins/ or themes/
+#                 required: true
+#                 default: hello-monorepo
+#
+# permissions:
+#     contents: read
+#
+# # one publication at a time
+# concurrency: publish
+#
+# jobs:
+#     plugin:
+#         if: inputs.kind == 'plugin'
+#         runs-on: ubuntu-latest
+#         timeout-minutes: 30
+#         env:
+#             SLUG: ${{ inputs.slug }}
+#         steps:
+#             - uses: actions/checkout@v7
+#             - name: Read the version of the plugin
+#               id: version
+#               run: |
+#                   version=$(sed -n 's/^[ *]*Version: *//p' "plugins/$SLUG/$SLUG.php" | head -n1)
+#                   test -n "$version"
+#                   echo "version=$version" >> "$GITHUB_OUTPUT"
+#             - uses: wordpress/plugin-check-action@v1
+#               with:
+#                   build-dir: plugins/${{ inputs.slug }}
+#                   slug: ${{ inputs.slug }}
+#             - uses: 10up/action-wordpress-plugin-deploy@2.3.0
+#               env:
+#                   SVN_USERNAME: ${{ secrets.SVN_USERNAME }}
+#                   SVN_PASSWORD: ${{ secrets.SVN_PASSWORD }}
+#                   SLUG: ${{ inputs.slug }}
+#                   VERSION: ${{ steps.version.outputs.version }}
+#                   BUILD_DIR: plugins/${{ inputs.slug }}
+#                   ASSETS_DIR: .wordpress-org/${{ inputs.slug }}
+#
+#     theme:
+#         if: inputs.kind == 'theme'
+#         runs-on: ubuntu-latest
+#         container:
+#             image: aljazmc/actions-debian:13.8-20261217
+#             options: --user root
+#         timeout-minutes: 10
+#         env:
+#             SLUG: ${{ inputs.slug }}
+#         steps:
+#             - uses: actions/checkout@v7
+#             - name: Lint and pack the theme
+#               run: |
+#                   test -f "themes/$SLUG/style.css"
+#                   find "themes/$SLUG" -name '*.php' -print0 | xargs -0 -r -n1 php -l
+#                   phpcs "themes/$SLUG"
+#                   ./pack.sh
+#                   zip=$(ls build/themes/"$SLUG"-*.zip)
+#                   unzip -tq "$zip"
+#                   echo "ZIP=$zip" >> "$GITHUB_ENV"
+#             - uses: actions/upload-artifact@v7
+#               with:
+#                   path: ${{ env.ZIP }}
+#                   # the zip of the theme as it is, as the artifact, under its own name
+#                   archive: false
+#             - name: Say where it goes
+#               run: echo "Download the artifact and upload ${ZIP##*/} at https://wordpress.org/themes/upload/" >> "$GITHUB_STEP_SUMMARY"

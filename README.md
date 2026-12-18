@@ -45,6 +45,8 @@ The first `start` installs WordPress and activates the plugins and the first the
 
 The CI is local only, run from the root with `gh act --trust-project-actrc` ([act](https://github.com/nektos/act)), never on GitHub. It reads `.actrc`; act ignores its container options, which mount the volume, without `--trust-project-actrc`. `.actrc` runs `.github/act/ci.yml` in `aljazmc/actions-debian`: it checks the PHP syntax and the JSON, lints with phpcs and ShellCheck, packs every plugin and theme and copies the zips into the `wordpress-monorepo-ci` Docker volume, under `build/`.
 
+`.github/workflows/` has the same for GitHub, commented out until the accounts on the websites are ready: `ci.yml` lints, packs and runs Plugin Check on every push and pull request, `updates.yml` checks every Monday whether a newer WordPress came out, and `publish.yml` publishes a plugin to WordPress.org through Subversion, or packs a theme for its upload form, by hand. The head of each file says what to set up first.
+
 ## License
 
 [MIT](LICENSE)
