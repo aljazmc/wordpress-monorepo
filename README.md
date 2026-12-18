@@ -39,6 +39,7 @@ Docker is the only requirement: WordPress, MariaDB, WP-CLI and the tools all run
 ./project.sh wp plugin list         # run any WP-CLI command
 ./project.sh lint                   # run php -l, phpcs and ShellCheck, as the CI does
 ./project.sh pack                   # pack the zips into build/
+./project.sh check [name]           # lint and pack every plugin and theme, or one, as the release workflow does
 ./project.sh stop                   # stop the site, keeping its data
 ./project.sh clean [-n]             # remove the site, including its database, and build/ (-n only lists them)
 ```
@@ -71,7 +72,7 @@ Each plugin and theme is a package of its own: it is tested, versioned and relea
 .github/packages.sh unreleased                 # the packages whose version has no release yet
 ```
 
-`.github/workflows/publish.yml` releases on every push to `main`: each package whose version has no tag `<package>-v<version>` yet is linted and packed, released on GitHub with that tag, its `.zip`, and the commits since its previous release as notes, and published to WordPress.org: a plugin, after Plugin Check, through its Subversion repository, and a theme manually through the upload form, since WordPress.org offers no API for themes; the summary of the run links to it. Raising a package's version is therefore what releases it; a package that changed without a new version only produces a warning. A failed job can be rerun, as it keeps the release of its first run.
+`.github/workflows/publish.yml` releases on every push to `main`: each package whose version has no tag `<package>-v<version>` yet is linted and packed, released on GitHub with that tag, its `.zip`, and the commits since its previous release as notes, and published to WordPress.org: a plugin, after Plugin Check, through its Subversion repository, and a theme manually through the upload form, since WordPress.org offers no API for themes; the summary of the run links to it. Raising a package's version is therefore what releases it; a package that changed without a new version only produces a warning. A failed job can be rerun, as it keeps the release of its first run. To run the same checks locally, before raising a version or at any other time, use `./project.sh check`, or `./project.sh check <package>` for one package.
 
 The workflow stays commented out until there is something to release, except for its `lint` job, which runs ShellCheck on every push to `main`. To enable it, remove the `# ` at the start of the remaining lines; the header of the file lists what has to be set up before the first run.
 

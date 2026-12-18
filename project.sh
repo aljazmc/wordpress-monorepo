@@ -8,6 +8,8 @@
 ##   ./project.sh wp <command>   run wp-cli, e.g. ./project.sh wp plugin list
 ##   ./project.sh lint           php -l, phpcs and ShellCheck, as the CI does
 ##   ./project.sh pack           pack the zips into build/ (pack.sh)
+##   ./project.sh check [name]   lint and pack every plugin and theme, or one, named
+##                               <slug>-plugin or <slug>-theme, as the release workflow does
 ##   ./project.sh clean [-n]     remove the containers, the site, database included, and build/
 ##
 ## WORDPRESS_PORT=8081 ./project.sh start uses another port.
@@ -51,6 +53,27 @@ start() {
         done
     fi
     echo "WordPress: http://localhost:$PORT, admin: http://localhost:$PORT/wp-admin (admin, admin)"
+}
+
+## check [package]: lints every plugin and theme of .github/packages.sh, or the one
+## given, with php -l and phpcs, packs them and tests the zip, as the release
+## workflow does; Plugin Check runs only there, in a WordPress of its own
+check() {
+    local packages=() package
+    if [ -n "${1:-}" ]; then
+        .github/packages.sh path "$1" > /dev/null
+        packages=("$1")
+    else
+        mapfile -t packages < <(.github/packages.sh list)
+    fi
+    tools ./pack.sh > /dev/null
+    for package in "${packages[@]}"; do
+        local path zip
+        path=$(.github/packages.sh path "$package")
+        zip="build/${path%%/*}/$package.$(.github/packages.sh version "$package").zip"
+        tools "find '$path' -name '*.php' -print0 | xargs -0 -r -n1 php -l > /dev/null && phpcs '$path' && python3 -m zipfile -t '$zip' > /dev/null"
+        echo "$package: ok"
+    done
 }
 
 clean() {
@@ -120,6 +143,7 @@ case "${1:-}" in
     wp) shift; wp "$@" ;;
     lint) tools "find plugins themes -name '*.php' -print0 | xargs -0 -r -n1 php -l && phpcs && shellcheck pack.sh project.sh" ;;
     pack) tools ./pack.sh ;;
+    check) check "${2:-}" ;;
     clean) shift; clean "$@" ;;
     *)
         sed -n '3,/^$/s/^## \{0,1\}//p' "$0"
