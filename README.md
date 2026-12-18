@@ -57,6 +57,10 @@ gh act --trust-project-actrc
 
 act reads `.actrc`, which runs `.github/act/ci.yml` in `aljazmc/actions-debian`. Without `--trust-project-actrc`, act ignores the container options in `.actrc`, which mount the output volume. The workflow checks the PHP syntax and the JSON files, lints with phpcs and ShellCheck, packs every plugin and theme, and copies the zips to the `wordpress-monorepo-ci` Docker volume, under `build/`.
 
+## Naming conventions
+
+A plugin's or theme's folder is its slug, in kebab case, which is also its text domain: `plugins/<slug>/<slug>.php` or `themes/<slug>/style.css`. Its `Version:` is a semantic version, which `pack.sh` checks. As a plugin and a theme may share a slug, the kind is added to the package's name: it is released as `<slug>-plugin` or `<slug>-theme`, tagged `<package>-v<version>`, and its file follows WordPress.org's downloads, `<slug>.<version>.zip`, as `<slug>-plugin.<version>.zip` or `<slug>-theme.<version>.zip`, with the folder `<slug>/` inside: for example, `hello-monorepo-plugin-v0.1.0` and `hello-monorepo-plugin.0.1.0.zip`.
+
 ## Releases
 
 Each plugin and theme is a package of its own: it is tested, versioned and released independently, while the tooling at the root is shared. `.github/packages.sh` defines the packages, `<slug>-plugin` for `plugins/<slug>/` and `<slug>-theme` for `themes/<slug>/`, versioned by the `Version:` of their header, for the local CI and the release workflow alike:
