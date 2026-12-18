@@ -1,4 +1,4 @@
-# Commented out until the accounts are ready: remove the "# " at the start of every line to enable it.
+# Only the job lint, ShellCheck, runs for now: remove the "# " at the start of the other lines to enable the rest.
 #
 # # On GitHub, by hand (Actions → Publish → Run workflow): publishes one plugin or theme to
 # # WordPress.org.
@@ -17,29 +17,41 @@
 # # A theme has no Subversion and no API on WordPress.org: every version is uploaded by hand at
 # # https://wordpress.org/themes/upload/. The workflow packs and checks the zip, and leaves it
 # # as an artifact of the run, with a link to the upload in its summary.
-# name: Publish
+name: Publish
+
+on:
+    workflow_dispatch:
+        inputs:
+            kind:
+                description: A plugin or a theme
+                required: true
+                type: choice
+                options: [plugin, theme]
+            slug:
+                description: Its folder in plugins/ or themes/
+                required: true
+                default: hello-monorepo
+
+permissions:
+    contents: read
+
+# one publication at a time
+concurrency: publish
+
+jobs:
+    # the shell scripts, as the local CI lints them, before anything is published
+    lint:
+        runs-on: ubuntu-latest
+        timeout-minutes: 10
+        permissions:
+            contents: read
+        steps:
+            - uses: actions/checkout@v7
+            # ShellCheck comes with the runner
+            - run: shellcheck pack.sh project.sh
 #
-# on:
-#     workflow_dispatch:
-#         inputs:
-#             kind:
-#                 description: A plugin or a theme
-#                 required: true
-#                 type: choice
-#                 options: [plugin, theme]
-#             slug:
-#                 description: Its folder in plugins/ or themes/
-#                 required: true
-#                 default: hello-monorepo
-#
-# permissions:
-#     contents: read
-#
-# # one publication at a time
-# concurrency: publish
-#
-# jobs:
 #     plugin:
+#         needs: lint
 #         if: inputs.kind == 'plugin'
 #         runs-on: ubuntu-latest
 #         timeout-minutes: 30
@@ -67,6 +79,7 @@
 #                   ASSETS_DIR: .wordpress-org/${{ inputs.slug }}
 #
 #     theme:
+#         needs: lint
 #         if: inputs.kind == 'theme'
 #         runs-on: ubuntu-latest
 #         timeout-minutes: 10

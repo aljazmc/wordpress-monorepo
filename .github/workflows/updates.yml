@@ -1,20 +1,32 @@
-# Commented out until the accounts are ready: remove the "# " at the start of every line to enable it.
+# Only the job lint, ShellCheck, runs for now: remove the "# " at the start of the other lines to enable the rest.
 #
 # # On GitHub, every Monday: fails if a newer WordPress came out than the plugins and themes say
 # # they are tested with ("Tested up to:" in readme.txt of a plugin and style.css of a theme), or
 # # than the local WordPress of docker-compose.yml.
-# name: Updates
+name: Updates
+
+on:
+    schedule:
+        - cron: "0 6 * * 1"
+    workflow_dispatch:
+
+permissions:
+    contents: read
+
+jobs:
+    # the shell scripts, with the ShellCheck of the runner, which GitHub updates: a newer one may warn of more
+    lint:
+        runs-on: ubuntu-latest
+        timeout-minutes: 10
+        permissions:
+            contents: read
+        steps:
+            - uses: actions/checkout@v7
+            # ShellCheck comes with the runner
+            - run: shellcheck pack.sh project.sh
 #
-# on:
-#     schedule:
-#         - cron: "0 6 * * 1"
-#     workflow_dispatch:
-#
-# permissions:
-#     contents: read
-#
-# jobs:
 #     wordpress:
+#         needs: lint
 #         runs-on: ubuntu-latest
 #         timeout-minutes: 10
 #         steps:
