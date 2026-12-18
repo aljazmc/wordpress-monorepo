@@ -1,34 +1,34 @@
-# Commented out until the accounts are ready: remove the "# " at the start of every line to enable it.
+# Only the JSON check, with Python, and ShellCheck run for now: remove the "# " at the start of the other lines to enable the rest.
 #
-# # On GitHub: lints and packs every plugin and theme, and runs Plugin Check of WordPress on the
-# # plugins, on each push to main and each pull request. The lint and the pack are the same as in
-# # .github/act/ci.yml, which runs locally with act.
-# name: CI
-#
-# on:
-#     push:
-#         branches: [main]
-#     pull_request:
-#
-# permissions:
-#     contents: read
-#
-# jobs:
-#     lint:
-#         runs-on: ubuntu-latest
-#         container:
-#             image: aljazmc/actions-debian:13.8-20261217
-#             # the checkout belongs to the user of the runner, and root of the container may write to it
-#             options: --user root
-#         timeout-minutes: 10
-#         steps:
-#             - uses: actions/checkout@v7
+# On GitHub: lints and packs every plugin and theme, and runs Plugin Check of WordPress on the
+# plugins, on each push to main and each pull request. The lint and the pack are the same as in
+# .github/act/ci.yml, which runs locally with act.
+name: CI
+
+on:
+    push:
+        branches: [main]
+    pull_request:
+
+permissions:
+    contents: read
+
+jobs:
+    lint:
+        runs-on: ubuntu-latest
+        container:
+            image: aljazmc/actions-debian:13.8-20261217
+            # the checkout belongs to the user of the runner, and root of the container may write to it
+            options: --user root
+        timeout-minutes: 10
+        steps:
+            - uses: actions/checkout@v7
 #             - name: Check the PHP syntax
 #               run: find plugins themes -name '*.php' -print0 | xargs -0 -r -n1 php -l
-#             - name: Check the JSON
-#               run: find plugins themes -name '*.json' -print0 | xargs -0 -r -n1 python3 -m json.tool > /dev/null
+            - name: Check the JSON
+              run: find plugins themes -name '*.json' -print0 | xargs -0 -r -n1 python3 -m json.tool > /dev/null
 #             - run: phpcs
-#             - run: shellcheck pack.sh project.sh
+            - run: shellcheck pack.sh project.sh
 #             - name: Pack the plugins and themes, and test the zips
 #               run: |
 #                   ./pack.sh
