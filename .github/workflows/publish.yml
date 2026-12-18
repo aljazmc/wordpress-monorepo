@@ -69,14 +69,22 @@
 #     theme:
 #         if: inputs.kind == 'theme'
 #         runs-on: ubuntu-latest
-#         container:
-#             image: aljazmc/actions-debian:13.8-20261217
-#             options: --user root
 #         timeout-minutes: 10
 #         env:
 #             SLUG: ${{ inputs.slug }}
 #         steps:
 #             - uses: actions/checkout@v7
+#             # PHP comes from setup-php, PHP_CodeSniffer and the WordPress coding standards with
+#             # Composer, at the versions of aljazmc/actions-debian, the image of the local CI
+#             - uses: shivammathur/setup-php@v2
+#               with:
+#                   php-version: "8.4"
+#                   tools: composer:2.11.4
+#             - name: Install PHP_CodeSniffer and the WordPress coding standards
+#               run: |
+#                   composer global config --no-interaction allow-plugins.dealerdirect/phpcodesniffer-composer-installer true
+#                   composer global require --no-interaction "squizlabs/php_codesniffer:3.13.6" "wp-coding-standards/wpcs:3.4.1"
+#                   composer global config bin-dir --absolute --quiet >> "$GITHUB_PATH"
 #             - name: Lint and pack the theme
 #               run: |
 #                   test -f "themes/$SLUG/style.css"

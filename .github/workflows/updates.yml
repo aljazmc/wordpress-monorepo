@@ -16,9 +16,6 @@
 # jobs:
 #     wordpress:
 #         runs-on: ubuntu-latest
-#         container:
-#             image: aljazmc/actions-debian:13.8-20261217
-#             options: --user root
 #         timeout-minutes: 10
 #         steps:
 #             - uses: actions/checkout@v7

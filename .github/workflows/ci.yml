@@ -1,8 +1,9 @@
 # Only the JSON check, with Python, and ShellCheck run for now: remove the "# " at the start of the other lines to enable the rest.
 #
 # On GitHub: lints and packs every plugin and theme, and runs Plugin Check of WordPress on the
-# plugins, on each push to main and each pull request. The lint and the pack are the same as in
-# .github/act/ci.yml, which runs locally with act.
+# plugins, on each push to main and each pull request, on GitHub's ubuntu-latest with the tools
+# installed there, Python and ShellCheck with the runner. The lint and the pack are the same as in
+# .github/act/ci.yml, which runs locally with act in aljazmc/actions-debian.
 name: CI
 
 on:
@@ -16,13 +17,20 @@ permissions:
 jobs:
     lint:
         runs-on: ubuntu-latest
-        container:
-            image: aljazmc/actions-debian:13.8-20261217
-            # the checkout belongs to the user of the runner, and root of the container may write to it
-            options: --user root
         timeout-minutes: 10
         steps:
             - uses: actions/checkout@v7
+#             # PHP comes from setup-php, PHP_CodeSniffer and the WordPress coding standards with
+#             # Composer, at the versions of aljazmc/actions-debian, the image of the local CI
+#             - uses: shivammathur/setup-php@v2
+#               with:
+#                   php-version: "8.4"
+#                   tools: composer:2.11.4
+#             - name: Install PHP_CodeSniffer and the WordPress coding standards
+#               run: |
+#                   composer global config --no-interaction allow-plugins.dealerdirect/phpcodesniffer-composer-installer true
+#                   composer global require --no-interaction "squizlabs/php_codesniffer:3.13.6" "wp-coding-standards/wpcs:3.4.1"
+#                   composer global config bin-dir --absolute --quiet >> "$GITHUB_PATH"
 #             - name: Check the PHP syntax
 #               run: find plugins themes -name '*.php' -print0 | xargs -0 -r -n1 php -l
             - name: Check the JSON
