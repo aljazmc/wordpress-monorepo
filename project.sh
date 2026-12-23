@@ -18,7 +18,7 @@
 
 set -euo pipefail
 
-cd "$(dirname "$0")"
+cd "$(dirname "$(readlink -f "$0")")"
 
 PORT=${WORDPRESS_PORT:-8080}
 export HOST_UID HOST_GID
@@ -97,7 +97,8 @@ clean() {
     esac
 
     local root
-    root=$(dirname "$(readlink -f "${BASH_SOURCE[0]}")")
+    # the folder of this script, which it changed to at the start
+    root=$PWD
     cd "$root" || exit 1
     if [[ "$(git rev-parse --show-toplevel 2> /dev/null)" != "$root" ]]; then
         echo "clean: $root is not the root of a git repository, nothing removed" >&2
