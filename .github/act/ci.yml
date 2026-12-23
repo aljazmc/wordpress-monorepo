@@ -17,7 +17,12 @@ jobs:
             - name: Check the JSON
               run: find plugins themes -name '*.json' -print0 | xargs -0 -r -n1 python3 -m json.tool > /dev/null
             - run: phpcs
-            - run: shellcheck pack.sh project.sh .github/packages.sh
+            - name: Run the universal tests and the tests of each plugin and theme
+              run: |
+                  for package in $(.github/packages.sh list); do
+                      ./test.sh "$package"
+                  done
+            - run: shellcheck pack.sh project.sh test.sh .github/packages.sh
 
     build:
         needs: lint

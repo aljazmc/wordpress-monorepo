@@ -3,6 +3,8 @@
     <description>The WordPress coding standards, for every plugin and theme.</description>
     <file>plugins</file>
     <file>themes</file>
+    <!-- the PHPUnit tests are not WordPress code -->
+    <exclude-pattern>*/tests/*</exclude-pattern>
     <arg name="extensions" value="php"/>
     <arg value="sp"/>
     <config name="minimum_wp_version" value="6.8"/>

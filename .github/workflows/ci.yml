@@ -25,7 +25,7 @@ jobs:
 #             - uses: shivammathur/setup-php@v2
 #               with:
 #                   php-version: "8.4"
-#                   tools: composer:2.11.4
+#                   tools: composer:2.11.4, phpunit:13.5.4
 #             - name: Install PHP_CodeSniffer and the WordPress coding standards
 #               run: |
 #                   composer global config --no-interaction allow-plugins.dealerdirect/phpcodesniffer-composer-installer true
@@ -36,7 +36,12 @@ jobs:
             - name: Check the JSON
               run: find plugins themes -name '*.json' -print0 | xargs -0 -r -n1 python3 -m json.tool > /dev/null
 #             - run: phpcs
-            - run: shellcheck pack.sh project.sh .github/packages.sh
+#             - name: Run the universal tests and the tests of each plugin and theme
+#               run: |
+#                   for package in $(.github/packages.sh list); do
+#                       ./test.sh "$package"
+#                   done
+            - run: shellcheck pack.sh project.sh test.sh .github/packages.sh
 #             - name: Pack the plugins and themes, and test the zips
 #               run: |
 #                   ./pack.sh

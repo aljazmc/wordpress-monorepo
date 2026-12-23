@@ -45,7 +45,7 @@ jobs:
         steps:
             - uses: actions/checkout@v7
             # ShellCheck comes with the runner
-            - run: shellcheck pack.sh project.sh .github/packages.sh
+            - run: shellcheck pack.sh project.sh test.sh .github/packages.sh
 
 #     # the packages to release: those whose version has no tag <package>-v<version> yet
 #     plan:
@@ -115,17 +115,18 @@ jobs:
 #             - uses: shivammathur/setup-php@v2
 #               with:
 #                   php-version: "8.4"
-#                   tools: composer:2.11.4
+#                   tools: composer:2.11.4, phpunit:13.5.4
 #             - name: Install PHP_CodeSniffer and the WordPress coding standards
 #               run: |
 #                   composer global config --no-interaction allow-plugins.dealerdirect/phpcodesniffer-composer-installer true
 #                   composer global require --no-interaction "squizlabs/php_codesniffer:3.13.6" "wp-coding-standards/wpcs:3.4.1"
 #                   composer global config bin-dir --absolute --quiet >> "$GITHUB_PATH"
 #
-#             - name: Lint and pack
+#             - name: Lint, test and pack
 #               run: |
 #                   find "$KIND/$SLUG" -name '*.php' -print0 | xargs -0 -r -n1 php -l
 #                   phpcs "$KIND/$SLUG"
+#                   ./test.sh "$PACKAGE"
 #                   ./pack.sh
 #                   unzip -tq "$ZIP"
 #

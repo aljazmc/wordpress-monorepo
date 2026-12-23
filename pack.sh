@@ -5,6 +5,7 @@
 ## WordPress.org, <slug>.<version>.zip, and the packages of
 ## .github/packages.sh, as a plugin and a theme may share a slug. Each is a zip
 ## with the folder of the plugin or theme in it, as WordPress installs it. The
+## tests/ of a plugin or theme stays out of it. The
 ## version is the "Version:" of the header, in plugins/<slug>/<slug>.php or
 ## themes/<slug>/style.css, and has to be a semantic version, like 1.2.3.
 
@@ -34,6 +35,19 @@ for dir in plugins/*/ themes/*/; do
     fi
     zip="build/$type/$slug-${type%s}.$version.zip"
     mkdir -p "build/$type"
-    (cd "$type" && python3 -m zipfile -c "../$zip" "$slug")
+    (cd "$type" && python3 - "../$zip" "$slug" <<'PY'
+import os
+import sys
+import zipfile
+
+output, slug = sys.argv[1:]
+with zipfile.ZipFile(output, "w", zipfile.ZIP_DEFLATED) as archive:
+    for directory, folders, files in os.walk(slug):
+        folders[:] = sorted(f for f in folders if (directory, f) != (slug, "tests"))
+        archive.write(directory)
+        for file in sorted(files):
+            archive.write(os.path.join(directory, file))
+PY
+    )
     echo "$zip"
 done

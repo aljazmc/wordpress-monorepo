@@ -8,7 +8,9 @@
 ##   ./project.sh wp <command>   run wp-cli, e.g. ./project.sh wp plugin list
 ##   ./project.sh lint           php -l, phpcs and ShellCheck, as the CI does
 ##   ./project.sh pack           pack the zips into build/ (pack.sh)
-##   ./project.sh check [name]   lint and pack every plugin and theme, or one, named
+##   ./project.sh test <name>    test a plugin or theme, <slug>-plugin or <slug>-theme: the
+##                               universal tests of tests/ and its own tests (test.sh)
+##   ./project.sh check [name]   lint, test and pack every plugin and theme, or one, named
 ##                               <slug>-plugin or <slug>-theme, as the release workflow does
 ##   ./project.sh clean [-n]     remove the containers, the site, database included, and build/
 ##
@@ -71,7 +73,7 @@ check() {
         local path zip
         path=$(.github/packages.sh path "$package")
         zip="build/${path%%/*}/$package.$(.github/packages.sh version "$package").zip"
-        tools "find '$path' -name '*.php' -print0 | xargs -0 -r -n1 php -l > /dev/null && phpcs '$path' && python3 -m zipfile -t '$zip' > /dev/null"
+        tools "find '$path' -name '*.php' -print0 | xargs -0 -r -n1 php -l > /dev/null && phpcs '$path' && ./test.sh '$package' > /dev/null && python3 -m zipfile -t '$zip' > /dev/null"
         echo "$package: ok"
     done
 }
@@ -141,7 +143,9 @@ case "${1:-}" in
     start) start ;;
     stop) compose stop ;;
     wp) shift; wp "$@" ;;
-    lint) tools "find plugins themes -name '*.php' -print0 | xargs -0 -r -n1 php -l && phpcs && shellcheck pack.sh project.sh" ;;
+    lint) tools "find plugins themes tests -name '*.php' -print0 | xargs -0 -r -n1 php -l && phpcs && shellcheck pack.sh project.sh test.sh" ;;
+    test) [ -n "${2:-}" ] || { echo "usage: ./project.sh test <name>" >&2; exit 1; }
+        tools "./test.sh '$2'" ;;
     pack) tools ./pack.sh ;;
     check) check "${2:-}" ;;
     clean) shift; clean "$@" ;;

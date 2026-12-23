@@ -16,12 +16,14 @@ A monorepo of WordPress plugins and themes. Each has its own folder and is packe
 | [themes/hello-monorepo](themes/hello-monorepo) | A minimal block theme; the template for new themes. |
 | `docker-compose.yml`, `project.sh` | A local WordPress site on <http://localhost:8080> with the plugins and themes mounted as they are edited, and the development tools. |
 | `pack.sh` | Packs every plugin and theme into `build/plugins/<slug>-plugin.<version>.zip` and `build/themes/<slug>-theme.<version>.zip`, named like WordPress.org's downloads, `<slug>.<version>.zip`, with the kind added, as a plugin and a theme may share a slug. The version must be a semantic version, such as `1.2.3`. |
+| `test.sh` | Tests a plugin or theme with PHPUnit: the universal tests of `tests/`, then its own tests of `<folder>/tests/`. |
+| `tests/` | The universal tests, which every plugin and theme passes; they read its folder from `$PACKAGE`. It is not a package. |
 | `phpcs.xml.dist` | The WordPress Coding Standards configuration for every plugin and theme. |
 | `.github/act/ci.yml` | The local continuous integration workflow. |
 | `.github/packages.sh` | The packages, their versions and release tags, shared by the local CI and the release workflow. |
 | `.github/workflows/publish.yml` | The release workflow. Only its `lint` job (ShellCheck) is active until there is something to release. |
 
-A plugin's main file is `plugins/<slug>/<slug>.php`, and a theme's header is in `themes/<slug>/style.css`; `pack.sh` reads the version from their `Version:` field. To install a zip, upload it in the WordPress admin under *Plugins → Add New → Upload Plugin* or *Appearance → Themes → Add New → Upload Theme*.
+A plugin's main file is `plugins/<slug>/<slug>.php`, and a theme's header is in `themes/<slug>/style.css`; `pack.sh` reads the version from their `Version:` field. Each has its own PHPUnit tests in `tests/` of its folder, which `pack.sh` and `phpcs` leave out. To install a zip, upload it in the WordPress admin under *Plugins → Add New → Upload Plugin* or *Appearance → Themes → Add New → Upload Theme*.
 
 ## Adding a plugin or theme
 
@@ -39,7 +41,8 @@ Docker is the only requirement: WordPress, MariaDB, WP-CLI and the tools all run
 ./project.sh wp plugin list         # run any WP-CLI command
 ./project.sh lint                   # run php -l, phpcs and ShellCheck, as the CI does
 ./project.sh pack                   # pack the zips into build/
-./project.sh check [name]           # lint and pack every plugin and theme, or one, as the release workflow does
+./project.sh test <name>            # test a plugin or theme, <slug>-plugin or <slug>-theme
+./project.sh check [name]           # lint, test and pack every plugin and theme, or one, as the release workflow does
 ./project.sh stop                   # stop the site, keeping its data
 ./project.sh clean [-n]             # remove the site, including its database, and build/ (-n only lists them)
 ```
